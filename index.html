@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPS Map Camera Generator (Lokal)</title>
+    <!-- Memuat Tailwind CSS untuk tampilan modern & responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Pola papan catur halus untuk area pratinjau kosong */
+        .preview-bg {
+            background-color: #f1f5f9;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header Aplikasi -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor">
+                        <path fill-rule="evenodd" d="M11.54 22.351l.07.04.028.016a.76.76 0 00.723 0l.028-.015.071-.041a16.975 16.975 0 001.144-.742 19.58 19.58 0 002.683-2.282c1.944-1.99 3.963-4.98 3.963-8.827a8.25 8.25 0 00-16.5 0c0 3.846 2.02 6.837 3.963 8.827a19.58 19.58 0 002.682 2.282 16.975 16.975 0 001.145.742zM12 13.5a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 leading-tight">GPS Map Camera</h1>
+                    <p class="text-xs text-slate-500">Generator Watermark Lokal • 100% Aman di Browser</p>
+                </div>
+            </div>
+            <span class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Mode Statis / Offline-Ready
+            </span>
+        </div>
+    </header>
+
+    <!-- Konten Utama -->
+    <main class="max-w-6xl mx-auto px-4 py-6 w-full flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- Panel Kontrol (Kiri / Atas di Mobile) -->
+        <section class="lg:col-span-5 flex flex-col gap-5">
+            <!-- Kotak Unggah Foto -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+                <h2 class="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-2">
+                    <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-xs flex items-center justify-center font-bold">1</span>
+                    Pilih Foto Dokumentasi
+                </h2>
+                <label for="imageInput" class="flex flex-col items-center justify-center w-full h-28 border-2 border-dashed border-slate-300 rounded-xl cursor-pointer bg-slate-50 hover:bg-emerald-50 hover:border-emerald-400 transition-colors p-4 text-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-slate-400 mb-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span class="text-sm font-medium text-slate-700" id="fileLabel">Klik untuk memilih foto dari perangkat</span>
+                    <span class="text-xs text-slate-400 mt-0.5">Mendukung JPG, PNG, WebP (Tidak diunggah ke server)</span>
+                    <input id="imageInput" type="file" accept="image/*" class="hidden">
+                </label>
+            </div>
+
+            <!-- Kotak Form Data Lokasi -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 flex flex-col gap-4">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-xs flex items-center justify-center font-bold">2</span>
+                        Detail Lokasi & Waktu
+                    </h2>
+                    <button type="button" id="btnGetLocation" class="text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-1.5 rounded-lg transition-colors flex items-center gap-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M5.05 4.05a7 7 0 119.9 9.9L10 18.9l-4.95-4.95a7 7 0 010-9.9zM10 11a2 2 0 100-4 2 2 0 000 4z" clip-rule="evenodd" />
+                        </svg>
+                        GPS Otomatis
+                    </button>
+                </div>
+
+                <div>
+                    <label for="inputTitle" class="block text-xs font-medium text-slate-600 mb-1">Nama Lokasi / Sekolah</label>
+                    <input type="text" id="inputTitle" value="MIS Sabilirridlo" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                </div>
+
+                <div>
+                    <label for="inputAddress" class="block text-xs font-medium text-slate-600 mb-1">Alamat Lengkap</label>
+                    <input type="text" id="inputAddress" value="Sarirejo, Trawasan, Kec. Sumobito, Kab. Jombang" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="inputLat" class="block text-xs font-medium text-slate-600 mb-1">Latitude (Lintang)</label>
+                        <input type="text" id="inputLat" value="-7.5139" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label for="inputLng" class="block text-xs font-medium text-slate-600 mb-1">Longitude (Bujur)</label>
+                        <input type="text" id="inputLng" value="112.2987" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="inputDate" class="block text-xs font-medium text-slate-600 mb-1">Tanggal & Waktu</label>
+                        <input type="text" id="inputDate" value="26 Des 2026, 17.50 WIB" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                    </div>
+                    <div>
+                        <label for="inputLabel" class="block text-xs font-medium text-slate-600 mb-1">Label Pojok Kanan</label>
+                        <input type="text" id="inputLabel" value="GPS Map Camera" class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition">
+                    </div>
+                </div>
+
+                <!-- Notifikasi Status (pengganti alert) -->
+                <div id="statusBox" class="hidden text-xs px-3 py-2 rounded-lg border"></div>
+
+                <!-- Tombol Aksi Unduh -->
+                <button type="button" id="btnDownload" disabled class="w-full mt-1 py-3 px-4 rounded-xl font-semibold text-sm text-white bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed shadow-sm transition flex items-center justify-center gap-2">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Unduh Foto Ber-Watermark (JPG)
+                </button>
+            </div>
+        </section>
+
+        <!-- Panel Pratinjau Kanvas (Kanan / Bawah di Mobile) -->
+        <section class="lg:col-span-7 flex flex-col">
+            <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200 flex-1 flex flex-col">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-sm font-semibold text-slate-900 flex items-center gap-2">
+                        <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-xs flex items-center justify-center font-bold">3</span>
+                        Pratinjau Hasil
+                    </h2>
+                    <span id="resolutionInfo" class="text-xs text-slate-400">Menunggu foto...</span>
+                </div>
+
+                <!-- Wadah Pratinjau Kanvas -->
+                <div class="preview-bg flex-1 min-h-[320px] rounded-xl border border-slate-200 flex items-center justify-center p-2 overflow-hidden relative">
+                    <canvas id="previewCanvas" class="max-w-full max-h-[70vh] rounded-lg shadow-md hidden"></canvas>
+                    <div id="emptyState" class="text-center p-6 max-w-xs">
+                        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl bg-white shadow-sm border border-slate-200 flex items-center justify-center text-slate-400">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                        </div>
+                        <p class="text-sm font-medium text-slate-700">Belum ada foto yang dipilih</p>
+                        <p class="text-xs text-slate-500 mt-1">Pilih foto dari panel kiri untuk melihat pratinjau watermark GPS secara otomatis.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // Referensi elemen DOM
+        const imageInput = document.getElementById('imageInput');
+        const fileLabel = document.getElementById('fileLabel');
+        const inputTitle = document.getElementById('inputTitle');
+        const inputAddress = document.getElementById('inputAddress');
+        const inputLat = document.getElementById('inputLat');
+        const inputLng = document.getElementById('inputLng');
+        const inputDate = document.getElementById('inputDate');
+        const inputLabel = document.getElementById('inputLabel');
+        const btnGetLocation = document.getElementById('btnGetLocation');
+        const btnDownload = document.getElementById('btnDownload');
+        const statusBox = document.getElementById('statusBox');
+        const previewCanvas = document.getElementById('previewCanvas');
+        const emptyState = document.getElementById('emptyState');
+        const resolutionInfo = document.getElementById('resolutionInfo');
+        const ctx = previewCanvas.getContext('2d');
+
+        let loadedImage = null;
+        let originalFileName = 'foto-gps';
+
+        // Fungsi menampilkan pesan status (pengganti alert)
+        function showStatus(message, type = 'info') {
+            statusBox.classList.remove('hidden', 'bg-emerald-50', 'text-emerald-700', 'border-emerald-200', 'bg-red-50', 'text-red-700', 'border-red-200', 'bg-blue-50', 'text-blue-700', 'border-blue-200');
+            if (type === 'success') {
+                statusBox.classList.add('bg-emerald-50', 'text-emerald-700', 'border-emerald-200');
+            } else if (type === 'error') {
+                statusBox.classList.add('bg-red-50', 'text-red-700', 'border-red-200');
+            } else {
+                statusBox.classList.add('bg-blue-50', 'text-blue-700', 'border-blue-200');
+            }
+            statusBox.textContent = message;
+        }
+
+        // Mengatur tanggal & waktu saat ini sebagai nilai awal (format WIB)
+        function setCurrentDateTime() {
+            const now = new Date();
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const day = String(now.getDate()).padStart(2, '0');
+            const month = months[now.getMonth()];
+            const year = now.getFullYear();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            inputDate.value = `${day} ${month} ${year}, ${hours}.${minutes} WIB`;
+        }
+
+        // Helper menggambar kotak dengan sudut membulat di canvas
+        function roundRect(context, x, y, width, height, radius) {
+            context.beginPath();
+            context.moveTo(x + radius, y);
+            context.lineTo(x + width - radius, y);
+            context.quadraticCurveTo(x + width, y, x + width, y + radius);
+            context.lineTo(x + width, y + height - radius);
+            context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+            context.lineTo(x + radius, y + height);
+            context.quadraticCurveTo(x, y + height, x, y + height - radius);
+            context.lineTo(x, y + radius);
+            context.quadraticCurveTo(x, y, x + radius, y);
+            context.closePath();
+        }
+
+        // Helper menggambar peta mini vektor lokal (aman 100% tanpa CORS/internet)
+        function drawMiniMap(context, x, y, size, radius) {
+            context.save();
+            roundRect(context, x, y, size, size, radius);
+            context.clip();
+
+            // Latar dasar peta
+            context.fillStyle = '#e5ece9';
+            context.fillRect(x, y, size, size);
+
+            // Area hijau (taman/sawah)
+            context.fillStyle = '#c8e6c9';
+            context.beginPath();
+            context.moveTo(x, y);
+            context.lineTo(x + size * 0.45, y);
+            context.lineTo(x + size * 0.25, y + size * 0.55);
+            context.lineTo(x, y + size * 0.4);
+            context.closePath();
+            context.fill();
+
+            context.beginPath();
+            context.moveTo(x + size * 0.65, y + size * 0.55);
+            context.lineTo(x + size, y + size * 0.45);
+            context.lineTo(x + size, y + size);
+            context.lineTo(x + size * 0.55, y + size);
+            context.closePath();
+            context.fill();
+
+            // Sungai biru
+            context.strokeStyle = '#90caf9';
+            context.lineWidth = size * 0.09;
+            context.lineCap = 'round';
+            context.beginPath();
+            context.moveTo(x + size * 0.15, y + size);
+            context.quadraticCurveTo(x + size * 0.4, y + size * 0.55, x + size * 0.9, y);
+            context.stroke();
+
+            // Jalan-jalan putih
+            context.strokeStyle = '#ffffff';
+            context.lineWidth = size * 0.055;
+            context.beginPath();
+            context.moveTo(x, y + size * 0.62);
+            context.lineTo(x + size, y + size * 0.35);
+            context.stroke();
+
+            context.lineWidth = size * 0.04;
+            context.beginPath();
+            context.moveTo(x + size * 0.22, y);
+            context.lineTo(x + size * 0.72, y + size);
+            context.stroke();
+
+            // Pin merah di tengah peta
+            const cx = x + size * 0.5;
+            const cy = y + size * 0.5;
+            const pinR = size * 0.15;
+
+            // Bayangan pin
+            context.fillStyle = 'rgba(0,0,0,0.2)';
+            context.beginPath();
+            context.ellipse(cx, cy + pinR * 1.15, pinR * 0.65, pinR * 0.25, 0, 0, Math.PI * 2);
+            context.fill();
+
+            // Bentuk pin lokasi merah
+            context.fillStyle = '#ea4335';
+            context.beginPath();
+            context.arc(cx, cy - pinR * 0.35, pinR, Math.PI * 0.8, Math.PI * 0.2, false);
+            context.lineTo(cx, cy + pinR * 1.15);
+            context.closePath();
+            context.fill();
+
+            // Titik putih dalam pin
+            context.fillStyle = '#ffffff';
+            context.beginPath();
+            context.arc(cx, cy - pinR * 0.35, pinR * 0.42, 0, Math.PI * 2);
+            context.fill();
+
+            // Garis tepi halus peta
+            context.restore();
+            context.save();
+            roundRect(context, x, y, size, size, radius);
+            context.strokeStyle = 'rgba(255,255,255,0.85)';
+            context.lineWidth = Math.max(1.5, size * 0.02);
+            context.stroke();
+            context.restore();
+        }
+
+        // Fungsi utama merender foto + watermark ke canvas
+        function renderWatermark() {
+            if (!loadedImage) return;
+
+            const w = loadedImage.naturalWidth || loadedImage.width;
+            const h = loadedImage.naturalHeight || loadedImage.height;
+
+            previewCanvas.width = w;
+            previewCanvas.height = h;
+            ctx.drawImage(loadedImage, 0, 0, w, h);
+
+            // Hitung ukuran responsif berdasarkan lebar foto
+            const scaleBase = Math.min(w, h);
+            const margin = w * 0.03;
+            const bannerWidth = w - margin * 2;
+            const padding = Math.max(12, Math.round(scaleBase * 0.024));
+            const mapSize = Math.max(56, Math.round(Math.min(w * 0.14, h * 0.13)));
+            const bannerHeight = mapSize + padding * 2;
+            const bannerX = margin;
+            const bannerY = h - bannerHeight - margin;
+            const cornerRadius = Math.max(10, Math.round(bannerHeight * 0.14));
+
+            // 1. Gambar kotak hitam transparan watermark
+            ctx.save();
+            roundRect(ctx, bannerX, bannerY, bannerWidth, bannerHeight, cornerRadius);
+            ctx.fillStyle = 'rgba(20, 20, 22, 0.78)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+            ctx.lineWidth = Math.max(1, scaleBase * 0.002);
+            ctx.stroke();
+            ctx.restore();
+
+            // 2. Gambar peta mini di sebelah kiri
+            const mapX = bannerX + padding;
+            const mapY = bannerY + padding;
+            drawMiniMap(ctx, mapX, mapY, mapSize, Math.round(mapSize * 0.12));
+
+            // 3. Siapkan data teks
+            const titleText = inputTitle.value.trim() || 'Nama Lokasi';
+            const addrText = inputAddress.value.trim() || '-';
+            const latVal = inputLat.value.trim() || '0';
+            const lngVal = inputLng.value.trim() || '0';
+            const coordText = `Lat ${latVal}°  Long ${lngVal}°`;
+            const dateText = inputDate.value.trim() || '-';
+            const labelText = inputLabel.value.trim() || 'GPS Map Camera';
+
+            // 4. Hitung ukuran font proporsional
+            const textX = mapX + mapSize + padding * 1.1;
+            const maxTextWidth = bannerWidth - mapSize - padding * 3.5;
+            const titleFontSize = Math.round(mapSize * 0.25);
+            const bodyFontSize = Math.round(mapSize * 0.165);
+            const lineGap = Math.round(mapSize * 0.22);
+
+            ctx.textBaseline = 'top';
+            ctx.fillStyle = '#ffffff';
+
+            // Baris 1: Nama Lokasi (Tebal)
+            ctx.font = `700 ${titleFontSize}px Inter, sans-serif`;
+            const row1Y = mapY + Math.round(mapSize * 0.02);
+            ctx.fillText(titleText, textX, row1Y, maxTextWidth);
+
+            // Baris 2: Alamat
+            ctx.font = `400 ${bodyFontSize}px Inter, sans-serif`;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx.fillText(addrText, textX, row1Y + titleFontSize + Math.round(mapSize * 0.08), maxTextWidth);
+
+            // Baris 3: Koordinat
+            ctx.fillText(coordText, textX, row1Y + titleFontSize + Math.round(mapSize * 0.08) + lineGap, maxTextWidth);
+
+            // Baris 4: Tanggal & Waktu
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+            ctx.fillText(dateText, textX, row1Y + titleFontSize + Math.round(mapSize * 0.08) + lineGap * 2, maxTextWidth);
+
+            // 5. Label kecil "GPS Map Camera" di pojok kanan atas banner
+            const labelFontSize = Math.round(mapSize * 0.155);
+            ctx.font = `600 ${labelFontSize}px Inter, sans-serif`;
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+            const labelWidth = ctx.measureText(labelText).width;
+            const labelX = bannerX + bannerWidth - padding - labelWidth;
+            const labelY = bannerY + padding + Math.round(mapSize * 0.05);
+            ctx.fillText(labelText, labelX, labelY);
+
+            // Ikon pin kecil di sebelah kiri teks label
+            const pinSmallR = labelFontSize * 0.36;
+            const pinSmallX = labelX - pinSmallR * 2.2;
+            const pinSmallY = labelY + labelFontSize * 0.42;
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(pinSmallX, pinSmallY - pinSmallR * 0.25, pinSmallR, Math.PI * 0.8, Math.PI * 0.2, false);
+            ctx.lineTo(pinSmallX, pinSmallY + pinSmallR * 1.1);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = 'rgba(20, 20, 22, 0.85)';
+            ctx.beginPath();
+            ctx.arc(pinSmallX, pinSmallY - pinSmallR * 0.25, pinSmallR * 0.4, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Event unggah foto
+        imageInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            originalFileName = file.name.replace(/\.[^/.]+$/, '');
+            fileLabel.textContent = file.name;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const img = new Image();
+                img.onload = () => {
+                    loadedImage = img;
+                    emptyState.classList.add('hidden');
+                    previewCanvas.classList.remove('hidden');
+                    btnDownload.disabled = false;
+                    resolutionInfo.textContent = `${img.naturalWidth} × ${img.naturalHeight} px`;
+                    renderWatermark();
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
+
+        // Perbarui pratinjau secara langsung setiap kali teks diubah
+        [inputTitle, inputAddress, inputLat, inputLng, inputDate, inputLabel].forEach((el) => {
+            el.addEventListener('input', renderWatermark);
+        });
+
+        // Ambil koordinat GPS otomatis dari perangkat
+        btnGetLocation.addEventListener('click', () => {
+            if (!navigator.geolocation) {
+                showStatus('Browser Anda tidak mendukung fitur GPS otomatis.', 'error');
+                return;
+            }
+            showStatus('Sedang mengambil koordinat GPS dari perangkat...', 'info');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    inputLat.value = pos.coords.latitude.toFixed(4);
+                    inputLng.value = pos.coords.longitude.toFixed(4);
+                    setCurrentDateTime();
+                    renderWatermark();
+                    showStatus('Koordinat GPS & waktu berhasil diperbarui!', 'success');
+                },
+                () => {
+                    showStatus('Gagal mengambil lokasi. Pastikan izin lokasi aktif, atau isi secara manual.', 'error');
+                },
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        });
+
+        // Unduh hasil gambar sebagai JPG
+        btnDownload.addEventListener('click', () => {
+            if (!loadedImage) return;
+            try {
+                const dataUrl = previewCanvas.toDataURL('image/jpeg', 0.93);
+                const link = document.createElement('a');
+                link.download = `${originalFileName}-gps.jpg`;
+                link.href = dataUrl;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                showStatus('Foto berhasil diunduh!', 'success');
+            } catch (err) {
+                showStatus('Terjadi kesalahan saat mengunduh gambar.', 'error');
+            }
+        });
+
+        // Inisialisasi awal
+        setCurrentDateTime();
+    </script>
+</body>
+</html>
